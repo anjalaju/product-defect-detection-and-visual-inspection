@@ -68,13 +68,15 @@ The first command saves the model. The second uses the validation images to crea
 
 ### Launch the app
 
-With the saved model `tile_patchcore.pt` and threshold file `tile_threshold.json` in the project folder, run the following command.
+Place `tile_patchcore.pt` and `validation_files.txt` in the project folder alongside `app.py`. Keep the validation images at the paths listed in `validation_files.txt`.
+
+From the project folder, run:
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open the local URL printed in the terminal and upload a tile image. Keep the terminal open while using the app.
+Open the local URL printed in the terminal and upload a tile image. On the first upload, the app scores the validation images and uses their highest anomaly score as the threshold. Keep the terminal open while using the app.
 
 ### Evaluate the saved model
 
