@@ -50,6 +50,22 @@ These results measure image classification on the tile test set. The examples il
 
 Open PowerShell in the project folder. These commands use the existing `.venv` directly. The environment needs the project dependencies, including PyTorch, torchvision, anomalib, Streamlit, NumPy, and Pillow.
 
+### Prepare the model and threshold files
+
+The app uses two files from the same training run. Place both in the project folder alongside `app.py`.
+
+- `tile_patchcore.pt` contains the trained PatchCore model.
+- `tile_threshold.json` contains the validation threshold used to classify each tile as good or defective.
+
+If you already have both files, continue to **Launch the app**. To generate them on a fresh checkout, place the MVTec AD tile dataset under `data/tile/` and keep `train_files.txt` and `validation_files.txt` in the project folder. With the project dependencies installed, run these commands in order from that folder:
+
+```powershell
+.\.venv\Scripts\python.exe train_patchcore.py
+.\.venv\Scripts\python.exe inspect_tile.py
+```
+
+The first command saves the model. The second uses the validation images to create the threshold file, then opens a file picker so you can inspect a tile.
+
 ### Launch the app
 
 With the saved model `tile_patchcore.pt` and threshold file `tile_threshold.json` in the project folder, run the following command.
