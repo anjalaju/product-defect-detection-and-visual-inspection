@@ -11,9 +11,9 @@ from inspect_tile import predict
 PROJECT = Path(__file__).resolve().parent
 TILE = PROJECT / "data" / "tile"
 
-IMAGE_PATH = TILE / "test" / "gray_stroke" / "005.png"
-MASK_PATH = TILE / "ground_truth" / "gray_stroke" / "005_mask.png"
-OUTPUT_PATH = PROJECT / "gray_stroke_005_heatmap.png"
+IMAGE_PATH = TILE / "test" / "crack" / "005.png"
+MASK_PATH = TILE / "ground_truth" / "crack" / "005_mask.png"
+OUTPUT_PATH = PROJECT / "crack_005_heatmap.png"
 
 # Use 0.90 for a broader highlight or 0.98 for a narrower one.
 HIGHLIGHT_QUANTILE = 0.95
@@ -78,7 +78,7 @@ def main():
         )
 
     panels = [
-        ("Original tile | gray_stroke/005.png", original, Image.Resampling.BILINEAR),
+        (f"Original tile | {IMAGE_PATH.parent.name}/{IMAGE_PATH.name}", original, Image.Resampling.BILINEAR),
         ("Model heatmap | red = higher local score", overlay, Image.Resampling.BILINEAR),
         ("Ground truth | white = labeled defect", mask, Image.Resampling.NEAREST),
     ]
