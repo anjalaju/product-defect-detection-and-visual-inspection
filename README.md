@@ -1,97 +1,343 @@
 # Product Defect Detection and Visual Inspection
 
-This Streamlit app uses PatchCore to inspect tile surfaces. Upload a PNG or JPG image to see the predicted label, anomaly score, validation threshold, and a heatmap of areas worth inspecting.
+This Streamlit application uses PatchCore to detect surface defects in tile images. Users can upload a PNG or JPG image to view the predicted label, anomaly score, validation threshold, and a heatmap highlighting suspicious regions.
 
-On the MVTec AD tile test set, the model detected **79 of 84 defective tiles** and correctly classified **all 33 good tiles**.
+The model achieved **95.7% accuracy** on the MVTec AD tile test set, detecting **79 of 84 defective tiles** while correctly classifying **all 33 defect-free tiles**.
 
-## How it works
+## Key Features
 
-PatchCore compares regions of an uploaded tile with patterns learned from defect-free training images. The app uses the overall anomaly score to classify the tile. Scores above the validation threshold of **11.973538** trigger a **Defective (needs review)** prediction.
+- Unsupervised anomaly detection using PatchCore.
+- Training using only defect-free tile images.
+- Validation-based anomaly threshold calibration.
+- Image-level defect classification.
+- Anomaly heatmap visualization.
+- Comparison with ground truth defect masks.
+- Failure analysis of missed defects.
+- Interactive image inspection using Streamlit.
 
-Red areas on the heatmap show where local anomaly scores are high relative to other regions of the same tile. A tile can have a red highlight and still receive a **Good** prediction.
+## Technologies Used
 
-## Dataset and test results
+- Python
+- PyTorch
+- Torchvision
+- Anomalib
+- PatchCore
+- Streamlit
+- NumPy
+- Pillow
 
-The project uses the tile category of MVTec AD. Of the 230 defect-free images available for training, 184 were used to train PatchCore and 46 were held out to set the threshold. The separate test set contained 117 images.
+## How It Works
 
-| Actual label | Predicted defective | Predicted good | Total |
+PatchCore compares regions of an uploaded tile with patterns learned from defect-free training images.
+
+The model generates an anomaly score and an anomaly map for each image. The overall anomaly score determines the predicted label.
+
+The validation threshold was calculated using the highest anomaly score among 46 held-out defect-free validation images.
+
+**Validation threshold: 11.973538**
+
+| Anomaly Score | Prediction |
+| --- | --- |
+| Above 11.973538 | Defective (needs review) |
+| At or below 11.973538 | Good |
+
+Red areas on the heatmap indicate regions with high local anomaly scores relative to other regions of the same image. A tile can contain highlighted regions and still receive a Good prediction.
+
+## Dataset
+
+This project uses the tile category of the MVTec Anomaly Detection (MVTec AD) dataset.
+
+The model was trained exclusively on defect-free tile images.
+
+| Dataset Split | Number of Images |
+| --- | ---: |
+| Training | 184 |
+| Validation | 46 |
+| Testing | 117 |
+| Total | 347 |
+
+The test set contains 84 defective tiles and 33 defect-free tiles.
+
+### Dataset Structure
+
+```text
+data/
+└── tile/
+    ├── train/
+    │   └── good/
+    ├── test/
+    │   ├── good/
+    │   ├── crack/
+    │   ├── glue_strip/
+    │   ├── gray_stroke/
+    │   ├── oil/
+    │   └── rough/
+    └── ground_truth/
+        ├── crack/
+        ├── glue_strip/
+        ├── gray_stroke/
+        ├── oil/
+        └── rough/
+```
+
+## Model Evaluation
+
+The saved PatchCore model was evaluated on all 117 test images using the threshold calculated from the validation images.
+
+### Confusion Matrix
+
+| Actual Label | Predicted Defective | Predicted Good | Total |
 | --- | ---: | ---: | ---: |
 | Defective | 79 | 5 | 84 |
 | Good | 0 | 33 | 33 |
+| Total | 79 | 38 | 117 |
 
-The metrics below treat defective tiles as the positive class.
+### Performance Metrics
 
-| Metric | Test result |
+The following metrics treat defective tiles as the positive class.
+
+| Metric | Test Result |
 | --- | ---: |
 | Accuracy | 95.7% (112/117) |
 | Precision | 100% (79/79) |
 | Recall | 94.05% (79/84) |
-| F1 score | 96.93% |
+| F1 Score | 96.93% |
+| False Positive Rate | 0% (0/33) |
+| False Negative Rate | 5.95% (5/84) |
 
-## Limitations and missed defects
+The model detected 79 defective tiles and produced zero false positives on the test set.
 
-The model missed three gray strokes and two rough surfaces. The examples below show the original tile on the left, the heatmap in the middle, and the annotated defect in white on the right.
+[View Full Evaluation Results](evaluation_results.txt)
 
-### Gray stroke
+## Defect Visualization
 
-![Gray stroke on tile 005 shown alongside the heatmap and annotated defect](gray_stroke_005_heatmap.png)
+Each visualization contains three panels.
 
-The red highlight follows much of the labeled stroke. The overall score of **11.892355** fell just below the threshold, so the model classified the tile as good.
+- **Original Tile** — The input image.
+- **Model Heatmap** — Regions with higher local anomaly scores highlighted in red.
+- **Ground Truth** — The annotated defect region displayed in white.
 
-### Rough surface
+## Successfully Detected Defect
 
-![Rough surface on tile 000 shown alongside the heatmap and annotated defect](rough_000_heatmap.png)
+### Crack Detection
 
-The main highlight overlaps part of the defect. A smaller highlight near the lower-left corner falls outside the annotated region. The overall score of **10.882544** also fell below the threshold.
+![Crack detection heatmap](crack_005_heatmap.png)
 
-These results measure image classification on the tile test set. The examples illustrate heatmap behavior. Pixel-level localization accuracy was not measured in this evaluation.
+| Parameter | Value |
+| --- | --- |
+| Test Image | crack/005.png |
+| Anomaly Score | 19.483898 |
+| Validation Threshold | 11.973538 |
+| Actual Label | Defective |
+| Predicted Label | Defective |
+| Result | True Positive |
 
-## Run locally on Windows
+The model correctly identified the cracked tile as defective because its anomaly score exceeded the validation threshold.
 
-Open PowerShell in the project folder. These commands use the existing `.venv` directly. The environment needs the project dependencies, including PyTorch, torchvision, anomalib, Streamlit, NumPy, and Pillow.
+The red region highlights part of the crack and visually overlaps with the annotated ground truth mask.
 
-### Prepare the model and threshold files
+## Limitations and Missed Defects
 
-The app uses two files from the same training run. Place both in the project folder alongside `app.py`.
+The model missed five defective tiles during evaluation, including three gray-stroke defects and two rough-surface defects.
 
-- `tile_patchcore.pt` contains the trained PatchCore model.
-- `tile_threshold.json` contains the validation threshold used to classify each tile as good or defective.
+### Missed Defect Details
 
-If you already have both files, continue to **Launch the app**. To generate them on a fresh checkout, place the MVTec AD tile dataset under `data/tile/` and keep `train_files.txt` and `validation_files.txt` in the project folder. With the project dependencies installed, run these commands in order from that folder:
+| Test Image | Anomaly Score | Prediction |
+| --- | ---: | --- |
+| gray_stroke/000.png | 11.561311 | Good |
+| gray_stroke/003.png | 11.397826 | Good |
+| gray_stroke/005.png | 11.892355 | Good |
+| rough/000.png | 10.882544 | Good |
+| rough/002.png | 11.562586 | Good |
+
+All five images received anomaly scores below the validation threshold of 11.973538.
+
+### Gray Stroke
+
+![Gray stroke defect heatmap](gray_stroke_005_heatmap.png)
+
+| Parameter | Value |
+| --- | --- |
+| Test Image | gray_stroke/005.png |
+| Anomaly Score | 11.892355 |
+| Validation Threshold | 11.973538 |
+| Actual Label | Defective |
+| Predicted Label | Good |
+| Result | False Negative |
+
+The red highlight follows much of the labeled stroke. However, the overall anomaly score fell just below the validation threshold, causing the model to classify the tile as good.
+
+### Rough Surface
+
+![Rough surface defect heatmap](rough_000_heatmap.png)
+
+| Parameter | Value |
+| --- | --- |
+| Test Image | rough/000.png |
+| Anomaly Score | 10.882544 |
+| Validation Threshold | 11.973538 |
+| Actual Label | Defective |
+| Predicted Label | Good |
+| Result | False Negative |
+
+The main highlighted region overlaps part of the annotated defect. A smaller highlight near the lower-left corner falls outside the annotated region.
+
+The overall anomaly score remained below the validation threshold, resulting in a missed defect.
+
+### Failure Analysis
+
+The evaluation revealed several limitations.
+
+- Some gray-stroke and rough-surface defects received anomaly scores below the decision threshold.
+- Localized anomaly highlights do not always result in a defective prediction.
+- Heatmaps may highlight regions outside the annotated defect.
+- A lower threshold could improve defect recall but may increase false positives.
+
+The reported performance metrics measure image-level classification on the MVTec AD tile test set.
+
+The heatmaps provide a qualitative comparison with annotated defect masks. Pixel-level localization accuracy was not measured in this evaluation.
+
+## Project Files
+
+| File | Description |
+| --- | --- |
+| `app.py` | Streamlit application for interactive tile inspection |
+| `check_data.py` | Dataset verification and image inspection |
+| `train_patchcore.py` | PatchCore model training |
+| `inspect_tile.py` | Individual tile inspection and threshold calibration |
+| `evaluate_tiles.py` | Full test dataset evaluation |
+| `visualize_tile.py` | Anomaly heatmap generation and ground truth comparison |
+| `train_files.txt` | Training image paths |
+| `validation_files.txt` | Validation image paths |
+| `evaluation_results.txt` | Saved evaluation output and missed defect scores |
+| `crack_005_heatmap.png` | Correctly detected crack visualization |
+| `gray_stroke_005_heatmap.png` | Missed gray-stroke visualization |
+| `rough_000_heatmap.png` | Missed rough-surface visualization |
+| `requirements.txt` | Project dependencies |
+
+## Run Locally on Windows
+
+### 1. Clone the Repository
+
+```powershell
+git clone https://github.com/anjalaju/product-defect-detection-and-visual-inspection.git
+```
+
+```powershell
+cd product-defect-detection-and-visual-inspection
+```
+
+### 2. Create a Virtual Environment
+
+```powershell
+python -m venv .venv
+```
+
+### 3. Install Dependencies
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 4. Prepare the Dataset
+
+Download and extract the tile category of the MVTec AD dataset.
+
+Place the dataset under `data/tile/` using the directory structure shown above.
+
+Keep `train_files.txt` and `validation_files.txt` in the project root.
+
+### 5. Verify the Dataset
+
+```powershell
+.\.venv\Scripts\python.exe check_data.py
+```
+
+### 6. Train the PatchCore Model
 
 ```powershell
 .\.venv\Scripts\python.exe train_patchcore.py
+```
+
+The training script uses 184 defect-free tile images and saves the trained model as `tile_patchcore.pt`.
+
+If a compatible trained model is already available, place it in the project root and skip this training step.
+
+### 7. Inspect an Individual Tile
+
+```powershell
 .\.venv\Scripts\python.exe inspect_tile.py
 ```
 
-The first command saves the model. The second uses the validation images to create the threshold file, then opens a file picker so you can inspect a tile.
+The inspection script uses the validation images to establish the decision threshold and allows the user to select a tile image for inspection.
 
-### Launch the app
+### 8. Launch the Streamlit Application
 
-Place `tile_patchcore.pt` and `validation_files.txt` in the project folder alongside `app.py`. Keep the validation images at the paths listed in `validation_files.txt`.
-
-From the project folder, run:
+Ensure that `tile_patchcore.pt`, `validation_files.txt`, and the corresponding validation images are available.
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open the local URL printed in the terminal and upload a tile image. On the first upload, the app scores the validation images and uses their highest anomaly score as the threshold. Keep the terminal open while using the app.
+Open the local URL displayed in the terminal and upload a tile image.
 
-### Evaluate the saved model
+The application displays the predicted label, anomaly score, validation threshold, and anomaly heatmap.
 
-Place the MVTec AD tile folders under `data/tile/` so that it contains `train/good/`, `test/`, and `ground_truth/`. Keep `validation_files.txt` in the project folder. Run the evaluation in a separate terminal if the app is running.
+Keep the terminal open while using the application.
+
+### 9. Evaluate the Saved Model
 
 ```powershell
 .\.venv\Scripts\python.exe evaluate_tiles.py
 ```
 
-The script reports the validation threshold, classification counts, accuracy, and filenames of missed defects.
+To display the results in the terminal and save them to a text file, run the following command.
 
-### Inspect a heatmap
+```powershell
+.\.venv\Scripts\python.exe evaluate_tiles.py | Tee-Object -FilePath evaluation_results.txt
+```
+
+The evaluation script reports the following information.
+
+- Validation threshold
+- Total number of test images
+- Correctly detected defective tiles
+- Missed defective tiles
+- Incorrectly flagged good tiles
+- Correctly classified good tiles
+- Overall classification accuracy
+- Missed defect filenames and anomaly scores
+
+### 10. Generate an Anomaly Heatmap
 
 ```powershell
 .\.venv\Scripts\python.exe visualize_tile.py
 ```
 
-Select a test image when prompted. For the gray stroke example, choose `data/tile/test/gray_stroke/005.png` and open `gray_stroke_005_heatmap.png` in the project folder.
+The current visualization script generates the crack example using the following configuration.
+
+```python
+IMAGE_PATH = TILE / "test" / "crack" / "005.png"
+MASK_PATH = TILE / "ground_truth" / "crack" / "005_mask.png"
+OUTPUT_PATH = PROJECT / "crack_005_heatmap.png"
+```
+
+The generated image is saved as `crack_005_heatmap.png` in the project root.
+
+To visualize another defective tile, update `IMAGE_PATH`, `MASK_PATH`, and `OUTPUT_PATH` in `visualize_tile.py` with the corresponding image, ground truth mask, and output filename.
+
+The visualization heading automatically reflects the selected defect category and image filename.
+
+## Future Improvements
+
+- Investigate threshold calibration strategies to improve defect recall.
+- Evaluate pixel-level anomaly localization performance.
+- Extend the inspection system to additional MVTec AD product categories.
+- Evaluate the model on real-world industrial inspection images.
+- Investigate methods to reduce missed subtle surface defects.
+
+## Conclusion
+
+This project demonstrates an end-to-end visual inspection workflow using PatchCore, from training on defect-free images to threshold calibration, test evaluation, anomaly visualization, failure analysis, and interactive inspection through Streamlit.
+
+The model achieved **95.7% accuracy**, detected **79 of 84 defective tiles**, and produced **zero false positives** on the MVTec AD tile test set.
